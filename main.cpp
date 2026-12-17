@@ -2,8 +2,8 @@
 #include <string>
 #include <fstream>
 #include <sstream>
+#include <vector>
 #include <iomanip>
-
 struct MarketTick
 {
     /* data */
@@ -12,8 +12,16 @@ struct MarketTick
     double ask;
     int bid_size;
     int ask_size;
-    double spread = ask - bid;
-    double midPoint = (bid + ask) / 2;
+
+    double spread() const
+    {
+        return ask - bid;
+    }
+
+    double midPoint() const
+    {
+        return (bid + ask) / 2.0;
+    }
 };
 
 std::vector<MarketTick> readFiles(std::string path)
@@ -26,7 +34,7 @@ std::vector<MarketTick> readFiles(std::string path)
 
     if (!file)
     {
-        std::cerr << "Couldn't open file";
+        std::cerr << "Couldn't open file: " << path << '\n';
         return ticks;
     }
     std::getline(file, row);
@@ -54,48 +62,56 @@ std::vector<MarketTick> readFiles(std::string path)
     return ticks;
 }
 
-void displaySummary(std::vector<MarketTick> ticks)
+void displaySummary(const std::vector<MarketTick> &ticks)
 {
-    int totalTicks = ticks.size();
+
+    if (ticks.empty())
+    {
+        std::cout << "No market ticks to summarize.\n";
+        return;
+    }
+    const auto totalTicks = ticks.size();
     double totalSpread = 0;
-    double min_mid = ticks[0].midPoint;
-    double max_mid = ticks[0].midPoint;
+    double min_mid = ticks[0].midPoint();
+    double max_mid = ticks[0].midPoint();
 
     for (const MarketTick &x : ticks)
     {
-        totalSpread = totalSpread + x.spread;
-        if (x.midPoint < min_mid)
+        totalSpread = totalSpread + x.spread();
+        if (x.midPoint() < min_mid)
         {
-            min_mid = x.midPoint;
+            min_mid = x.midPoint();
         }
-        if (x.midPoint > max_mid)
+        if (x.midPoint() > max_mid)
         {
-            max_mid = x.midPoint;
+            max_mid = x.midPoint();
         }
     }
 
     double avgSpread = totalSpread / totalTicks;
+    std::cout << "Summary:\n------------------------------" << std::endl;
     std::cout << "Records: " << totalTicks << std::endl;
     std::cout << "Average Spread: " << std::fixed << std::setprecision(4) << avgSpread << '\n';
     std::cout << "Minimum midpoint: " << std::fixed << std::setprecision(4) << min_mid << '\n';
     std::cout << "Maximum midpoint:" << std::fixed << std::setprecision(4) << max_mid << '\n';
+}
 
+void printVector(const std::vector<MarketTick> &ticks)
+{
+    int i = 0;
+    for (const MarketTick &x : ticks)
+    {
+        std::cout << i << " | " << x.timestamp << " | " << x.ask << " | " << x.bid << " | " << x.ask_size << " | " << x.bid_size << " | " << x.spread() << " | " << x.midPoint() << std::endl;
+        i++;
+    }
 }
 
 int main()
 {
     std::cout << "Market Data Engine\n";
     std::vector<MarketTick> ticks = readFiles("./data.csv");
-    std::cout << "read complete\n"
-              << std::endl;
 
-
-    int i = 0;
-    for (const MarketTick &x : ticks)
-    {
-        std::cout << i << " | " << x.timestamp << " | " << x.ask << " | " << x.bid << " | " << x.ask_size << " | " << x.bid_size << " | " << x.spread << " | " << x.midPoint << std::endl;
-        i++;
-    }
+    // printVector(ticks);
 
     displaySummary(ticks);
 
