@@ -1,0 +1,9 @@
+# Compiled output
+my_program
+market-data
+a.out
+*.o
+build/
+
+# macOS
+.DS_Store
